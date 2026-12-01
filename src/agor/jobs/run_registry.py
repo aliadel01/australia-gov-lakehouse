@@ -7,10 +7,11 @@ Each file is identified by its file_id and its download status.
 Flow (run_registry.py):
 1. Create the registry table if it does not exist.
 2. Fetch all resources from the API.
-3. For each resource not in the registry:
-   - Insert a record with status 'discovered'.
-   - Download the file and upload it to S3.
-   - Update status to 'downloaded'.
+3. For each resource:
+   - Not in the registry: insert a record with status 'discovered',
+     download the file, upload it to S3, update status to 'downloaded'.
+   - In the registry but its last_modified changed: download the file again,
+     upload it to the same S3 path (replaces the old file), update the record.
    - On error, update status to 'failed'.
 4. Mark files in the registry but missing from the API as 'removed'.
 
@@ -75,6 +76,7 @@ def ensure_registry_table(spark: SparkSession) -> None:
         .addColumn("error_message", StringType())
         .addColumn("snapshot_date", DateType())
         .addColumn("encoding", StringType())
+        .addColumn("last_modified", StringType())
         .execute()
     )
 
@@ -85,9 +87,13 @@ def fetch_resources() -> list[dict]:
     return response.json()["result"]["resources"]
 
 
-def get_known_ids(spark: SparkSession) -> set[str]:
-    rows = spark.read.format("delta").load(REGISTRY_PATH).select("file_id").collect()
-    return {row.file_id for row in rows}
+def get_known_files(spark: SparkSession) -> dict[str, str | None]:
+    rows = (
+        spark.read.format("delta").load(REGISTRY_PATH)
+        .select("file_id", "last_modified")
+        .collect()
+    )
+    return {row.file_id: row.last_modified for row in rows}
 
 
 def insert_discovered(spark: SparkSession, resource: dict, file_name: str) -> None:
@@ -100,6 +106,7 @@ def insert_discovered(spark: SparkSession, resource: dict, file_name: str) -> No
         "status": "discovered",
         "discovered_at": now(),
         "source_size_bytes": resource.get("size"),
+        "last_modified": resource.get("last_modified"),
     }
     spark.createDataFrame([row], schema).write.format("delta").mode("append").save(
         REGISTRY_PATH
@@ -125,15 +132,23 @@ def download(url: str, dest: Path) -> tuple[str, int]:
     return sha256.hexdigest(), size
 
 
-# Step 3: for each new resource, download and upload it
-def process_new_resource(spark: SparkSession, s3, resource: dict) -> None:
+# Step 3: download and upload a resource (new, or its last_modified changed)
+def process_resource(spark: SparkSession, s3, resource: dict, is_new: bool) -> None:
     file_id = resource["id"]
     file_name = resource["url"].rsplit("/", 1)[-1]
     temp_path = TEMP_DIR / file_id
 
-    insert_discovered(spark, resource, file_name)
+    if is_new:
+        insert_discovered(spark, resource, file_name)
+    else:
+        update_row(spark, file_id, {
+            "status": "discovered",
+            "last_modified": resource.get("last_modified"),
+        })
+        
     try:
         sha256, size = download(resource["url"], temp_path)
+        # Same S3 key every time, so the new file replaces the old one
         s3.upload_file(
             str(temp_path), BUCKET,
             f"bronze/agor/raw/file_id={file_id}/{file_name}",
@@ -143,6 +158,7 @@ def process_new_resource(spark: SparkSession, s3, resource: dict) -> None:
             "downloaded_at": now(),
             "sha256": sha256,
             "actual_size_bytes": size,
+            "last_modified": resource.get("last_modified"),
         })
     except Exception as exc:
         update_row(spark, file_id, {"status": "failed", "error_message": str(exc)})
@@ -168,13 +184,16 @@ def main() -> None:
 
     ensure_registry_table(spark)
     resources = fetch_resources()
-    known_ids = get_known_ids(spark)
+    known = get_known_files(spark)
 
     for resource in resources:
-        if resource["id"] not in known_ids:
-            process_new_resource(spark, s3, resource)
+        file_id = resource["id"]
+        if file_id not in known:
+            process_resource(spark, s3, resource, is_new=True)
+        elif known[file_id] != resource.get("last_modified"):
+            process_resource(spark, s3, resource, is_new=False)
 
-    mark_removed(spark, known_ids, {r["id"] for r in resources})
+    mark_removed(spark, set(known), {r["id"] for r in resources})
     spark.stop()
 
 

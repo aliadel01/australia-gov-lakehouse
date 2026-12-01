@@ -54,21 +54,19 @@ Review Queue:
 
 ## Data Ingestion and Bronze Layer
 
+src: `src\agor\jobs\run_registry.py`
+
 ### source_file_registry table
 
 A Delta Lake table that maintains a centralized registry of source files retrieved from the Agor API. It tracks each file using a key `file_id`, recording its metadata, download status, timestamps, file size, SHA-256 checksum, and any processing errors. at `s3a://lakehouse/governance/source_file_registry`
 
-src: `src\agor\jobs\run_registry.py`
 
 ## Silver Layer
 
 ## Gold Layer
 
-
-
 ## Not done yet
 - No check of HTTP status codes or API errors.
-- No comparison of `last_modified` or `size`.
 - Failed files are not retried (their `file_id` is already in the registry).
 - Delta does not enforce unique `file_id`. The code checks it before insert.
 - `snapshot_date` and `encoding` are always null.
