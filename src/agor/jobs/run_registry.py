@@ -87,21 +87,13 @@ from delta.tables import DeltaTable
 from pyspark.sql import SparkSession
 from pyspark.sql.types import DateType, LongType, StringType, TimestampType
 
+from src.agor.utils.http import with_retry
+
 DATASET_ID = "c77cface-69aa-4dd0-b99f-b065dc33c8e6"
 API_URL = "https://data.gov.au/data/api/3/action/package_show"
 BUCKET = "lakehouse"
 REGISTRY_PATH = f"s3a://{BUCKET}/governance/source_file_registry"
 TEMP_DIR = Path("/data/landing")
-
-# HTTP error handling settings
-MAX_RETRIES = 3
-BACKOFF_SECONDS = (2, 4, 8)
-MAX_WAIT_SECONDS = 60
-RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
-
-
-class RequestFailed(Exception):
-    """A request failed for good. The message goes to error_message."""
 
 
 def get_spark() -> SparkSession:
@@ -124,67 +116,6 @@ def now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-# HTTP error handling layer
-def get_retry_after(response: requests.Response) -> int | None:
-    """
-    Return the retry delay in seconds.
-
-    Handles:
-    - Integer values (delay in seconds).
-    - HTTP-date values (converts the remaining time to UTC seconds).
-    - Missing or invalid values (returns None).
-    """
-    value = response.headers.get("Retry-After")
-    
-    if value is None:
-        return None
-    
-    if value.isdigit():
-        return int(value)
-
-    try:
-        value_dt = parsedate_to_datetime(value)
-        if value_dt.tzinfo is None:
-            return None
-        value_dt = value_dt.astimezone(timezone.utc)
-        return max(
-            0,
-            int((value_dt - datetime.now(timezone.utc)).total_seconds())
-        )
-    except (TypeError, ValueError, OverflowError):
-        return None
-            
-
-def with_retry(action, url: str):
-    """Run action(). Retry temporary errors. Raise RequestFailed otherwise."""
-    for attempt in range(MAX_RETRIES + 1):
-        retry_after = None
-        try:
-            return action()
-        except requests.HTTPError as exc:
-            status = exc.response.status_code
-            if status not in RETRYABLE_STATUS:
-                raise RequestFailed(f"HTTP {status}: {url}") from exc
-            reason = f"HTTP {status}"
-            retry_after = get_retry_after(exc.response)
-        except (requests.Timeout, requests.ConnectionError) as exc:
-            if isinstance(exc, requests.Timeout):
-                reason = "Timeout"
-            else:
-                reason = "ConnectionError"
-        except requests.TooManyRedirects as exc:
-            raise RequestFailed(f"Too many redirects: {url}") from exc
-
-        if attempt == MAX_RETRIES:
-            raise RequestFailed(f"{reason} after {MAX_RETRIES} retries: {url}")
-
-        wait = retry_after if retry_after is not None else BACKOFF_SECONDS[attempt]
-        if wait > MAX_WAIT_SECONDS:
-            raise RequestFailed(
-                f"{reason}: wait of {wait}s is bigger than "
-                f"max wait of {MAX_WAIT_SECONDS}s: {url}"
-            )
-        time.sleep(wait)
 
 
 # Step 1: create the empty registry table if it does not exist
