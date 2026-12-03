@@ -76,3 +76,4 @@ A Delta Lake table that maintains a centralized registry of source files retriev
 - no Review Queue
 - no shared mapping configuration layer.
 - no processed_at, state meaning
+- only last version of each file is kept in the bronze layer, no history of previous versions.
