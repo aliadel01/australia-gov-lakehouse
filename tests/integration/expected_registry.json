@@ -1,0 +1,23 @@
+{
+  "1": {
+    "A": {"file_name": "a.csv", "source_url": "{base_url}/files/A/a.csv", "status": "downloaded", "error_message": null, "last_modified": "2026-01-01", "source_size_bytes": 13, "actual_size_bytes": 13, "discovered_at": "new", "downloaded_at": "updated"},
+    "B": {"file_name": "b.csv", "source_url": "{base_url}/files/B/b.csv", "status": "failed", "error_message": "HTTP 404: {base_url}/files/B/b.csv", "last_modified": "2026-01-01", "source_size_bytes": 0, "actual_size_bytes": null, "discovered_at": "new", "downloaded_at": null},
+    "C": {"file_name": "c.csv", "source_url": "{base_url}/files/C/c.csv", "status": "downloaded", "error_message": null, "last_modified": "2026-01-01", "source_size_bytes": 14, "actual_size_bytes": 14, "discovered_at": "new", "downloaded_at": "updated"},
+    "D": {"file_name": "d.csv", "source_url": "{base_url}/files/D/d.csv", "status": "downloaded", "error_message": null, "last_modified": "2026-01-01", "source_size_bytes": 14, "actual_size_bytes": 14, "discovered_at": "new", "downloaded_at": "updated"},
+    "E": {"file_name": "e.csv", "source_url": "{base_url}/files/E/e.csv", "status": "downloaded", "error_message": null, "last_modified": "2026-01-01", "source_size_bytes": 14, "actual_size_bytes": 14, "discovered_at": "new", "downloaded_at": "updated"}
+  },
+  "2": {
+    "A": {"file_name": "a.csv", "source_url": "{base_url}/files/A/a.csv", "status": "downloaded", "error_message": null, "last_modified": "2026-01-01", "source_size_bytes": 13, "actual_size_bytes": 13, "discovered_at": "unchanged", "downloaded_at": "unchanged"},
+    "B": {"file_name": "b.csv", "source_url": "{base_url}/files/B/b.csv", "status": "downloaded", "error_message": null, "last_modified": "2026-01-01", "source_size_bytes": 15, "actual_size_bytes": 15, "discovered_at": "unchanged", "downloaded_at": "updated"},
+    "C": {"file_name": "c.csv", "source_url": "{base_url}/files/C/c.csv", "status": "downloaded", "error_message": null, "last_modified": "2026-01-02", "source_size_bytes": 14, "actual_size_bytes": 14, "discovered_at": "unchanged", "downloaded_at": "updated"},
+    "D": {"file_name": "d.csv", "source_url": "{base_url}/files/D/d.csv", "status": "removed", "error_message": null, "last_modified": "2026-01-01", "source_size_bytes": 14, "actual_size_bytes": 14, "discovered_at": "unchanged", "downloaded_at": "unchanged"},
+    "E": {"file_name": "e.csv", "source_url": "{base_url}/files/E/e.csv", "status": "downloaded", "error_message": null, "last_modified": "2026-01-01", "source_size_bytes": 14, "actual_size_bytes": 14, "discovered_at": "unchanged", "downloaded_at": "unchanged"}
+  },
+  "3": {
+    "A": {"file_name": "a.csv", "source_url": "{base_url}/files/A/a.csv", "status": "downloaded", "error_message": null, "last_modified": "2026-01-01", "source_size_bytes": 13, "actual_size_bytes": 13, "discovered_at": "unchanged", "downloaded_at": "unchanged"},
+    "B": {"file_name": "b.csv", "source_url": "{base_url}/files/B/b.csv", "status": "downloaded", "error_message": null, "last_modified": "2026-01-01", "source_size_bytes": 15, "actual_size_bytes": 15, "discovered_at": "unchanged", "downloaded_at": "unchanged"},
+    "C": {"file_name": "c.csv", "source_url": "{base_url}/files/C/c.csv", "status": "downloaded", "error_message": null, "last_modified": "2026-01-02", "source_size_bytes": 14, "actual_size_bytes": 14, "discovered_at": "unchanged", "downloaded_at": "unchanged"},
+    "D": {"file_name": "d.csv", "source_url": "{base_url}/files/D/d.csv", "status": "downloaded", "error_message": null, "last_modified": "2026-01-03", "source_size_bytes": 14, "actual_size_bytes": 14, "discovered_at": "unchanged", "downloaded_at": "updated"},
+    "E": {"file_name": "e.csv", "source_url": "{base_url}/files/E/e.csv", "status": "downloaded", "error_message": null, "last_modified": "2026-01-01", "source_size_bytes": 14, "actual_size_bytes": 14, "discovered_at": "unchanged", "downloaded_at": "unchanged"}
+  }
+}

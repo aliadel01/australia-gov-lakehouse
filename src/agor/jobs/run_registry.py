@@ -273,7 +273,7 @@ def main() -> None:
                 process_resource(spark, s3, resource, is_new=True)
             elif known[file_id]["last_modified"] != resource.get("last_modified"):
                 process_resource(spark, s3, resource, is_new=False)
-            elif known[file_id]["status"] == "failed":
+            elif known[file_id]["status"] == "downloaded":
                 process_resource(spark, s3, resource, is_new=False)
 
         mark_removed(spark, set(known), {r["id"] for r in resources})
